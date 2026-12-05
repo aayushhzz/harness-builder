@@ -41,8 +41,8 @@ Copy `templates/hooks/gen_permissions.py` to `harness/hooks/gen_permissions.py`.
 
 | walls.json | settings.json |
 |---|---|
-| `allow_write[]` | `permissions.allow`: `Edit(<glob>)`, `Write(<glob>)` |
-| `deny_write[]` | `permissions.deny`: `Edit(<glob>)`, `Write(<glob>)` |
+| `allow_write[]` | `permissions.allow`: `Edit(<glob>)` |
+| `deny_write[]` | `permissions.deny`: `Edit(<glob>)` |
 | `allow_read[]` | `permissions.allow`: `Read(<glob>)` |
 | `deny_read[]` | `permissions.deny`: `Read(<glob>)` |
 | `allow_bash[]` | `permissions.allow`: `Bash(<cmd>:*)` |
@@ -55,7 +55,8 @@ Rules:
 - Evaluation precedence: `deny` -> `ask` -> `allow` (deny wins over ask and allow; ask wins over allow).
 - Add `Bash(curl:*)`, `Bash(wget:*)`, `Bash(ssh:*)` to `permissions.deny` whenever the `network_allow` key is present in `walls.json` (including `[]` for deny-all). Never put bare `WebFetch` in `allow_tools` when `network_allow` is set.
 - Do not put file-touching tools (`Grep`, `Glob`, `MultiEdit`, `NotebookEdit`) in `allow_tools` unless guarded by a `PreToolUse` path-wall hook; they bypass `Read`/`Edit`/`Write` globs.
-- Use `Tool(specifier)` syntax in `ask[]` (e.g., `Bash(git push:*)`, `Edit(harness/checks.sh)`, `Write(harness/checks.sh)`, `Edit(harness/contract.md)`, `Write(harness/contract.md)`). Never put irreversible actions in `allow`.
+- Use `Tool(specifier)` syntax in `ask[]` (e.g., `Bash(git push:*)`, `Edit(harness/checks.sh)`, `Edit(harness/contract.md)`). Never put irreversible actions in `allow`.
+- File-write rules use `Edit(<glob>)` only: Claude Code applies them to every file-writing tool, and `Write(<glob>)` rules never match (Claude Code warns about them). The generator rewrites legacy `Write(...)` entries in `ask[]` to `Edit(...)`.
 - Put `harness/walls.json`, `harness/hooks/**`, `harness/IMPROVE.md`, `harness/traces/**`, `harness/status.json`, and `.claude/settings.json` in `deny_write`.
 - Put `harness/checks.sh` and `harness/contract.md` edits in `ask`.
 - Allow writes to `harness/PROGRESS.md`, `harness/HARNESS-LOG.md`, `harness/PROPOSALS.md`, and `AGENTS.md`.
@@ -101,7 +102,7 @@ TypeScript projects: port `harness/run.py` to `harness/run.ts` with the same hoo
 
 ### Permission enforcement from `walls.json`
 `can_use_tool(tool_name, tool_input, context)` returns allow or deny. Return shape is UNVERIFIED. Evaluation order for every tool: `deny` -> `ask` -> `allow` (deny is default; allow only on a match). Normalize all file paths via `os.path.realpath`, verify `os.path.commonpath([real_root, real_p]) == real_root`, convert to `os.path.relpath(real_p, real_root).lower()` on case-insensitive filesystems (macOS APFS / Windows — note `os.path.normcase` is a no-op on macOS POSIX), and match recursive `**` globs (not `PurePosixPath.match`).
-1. File-writing tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`): normalize path (`file_path` or `notebook_path`); check `deny_write`, `ask` (matching `Edit(<glob>)`/`Write(<glob>)` rules for `MultiEdit`/`NotebookEdit` too; deny in headless mode), then `allow_write`.
+1. File-writing tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`): normalize path (`file_path` or `notebook_path`); check `deny_write`, `ask` (matching `Edit(<glob>)` rules for every file-writing tool; deny in headless mode), then `allow_write`.
 2. File-reading/search tools (`Read`, `Grep`, `Glob`): normalize path (defaulting missing `path` to `.`); check `deny_read`, `ask`, then `allow_read`.
 3. Tool is `Bash`: reject commands containing shell metacharacters (`;`, `&`, `&&`, `||`, `|`, `$`, `` ` ``, `<`, `>`, `(`, `)`, `{`, `}`, `*`, `?`, `~`, newlines) and validate parsed argv (guarding flag wrappers like `git -c` / `--config-env` and `env`/path-qualified binaries). Check `deny_bash`, then `ask` (`Bash(<cmd>:*)`, prompt human or deny in headless mode), then `allow_bash`. Block network tools (`curl`, `wget`, `ssh`, etc.) whenever `network_allow` is present (`[]` = deny-all) and enforce `network_allow` at the OS/container layer.
 4. Tool is `WebFetch` / `WebSearch`: check `ask`, then for `WebFetch` parse `urllib.parse.urlparse(url).hostname` and allow only if exact-matched in `network_allow` (block `WebSearch` when `network_allow` is `[]`).

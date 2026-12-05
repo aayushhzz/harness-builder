@@ -228,6 +228,23 @@ class TestHooks(unittest.TestCase):
         self.assertNotIn("Edit(harness/checks.sh)", perms["allow"])
         self.assertNotIn("Bash(git push:*)", perms["allow"])
 
+    def test_gen_permissions_emits_no_write_rules(self):
+        # Claude Code never matches Write(<glob>) rules; legacy ask entries must map to Edit(<glob>).
+        walls = {
+            "allow_write": ["src/**"],
+            "deny_write": ["harness/walls.json"],
+            "ask": ["Write(harness/contract.md)", "Edit(harness/contract.md)"],
+        }
+        (self.tmp / "harness" / "walls.json").write_text(json.dumps(walls))
+        r = subprocess.run([sys.executable, str(self.tmp / "harness" / "hooks" / "gen_permissions.py")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        perms = json.loads((self.tmp / ".claude" / "settings.json").read_text())["permissions"]
+        rules = perms["allow"] + perms["deny"] + perms["ask"]
+        self.assertFalse([x for x in rules if x.startswith("Write(")], rules)
+        self.assertIn("Edit(src/**)", perms["allow"])
+        self.assertIn("Edit(harness/walls.json)", perms["deny"])
+        self.assertEqual(perms["ask"], ["Edit(harness/contract.md)"])
+
 
 if __name__ == "__main__":
     unittest.main()

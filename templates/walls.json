@@ -6,6 +6,6 @@
   "allow_bash": ["<command prefix the agent may run>"],
   "deny_bash": ["<command prefix the agent may not run>"],
   "allow_tools": ["<tool name the agent may use>"],
-  "ask": ["Edit(harness/checks.sh)", "Write(harness/checks.sh)", "Edit(harness/contract.md)", "Write(harness/contract.md)", "<Tool(specifier) for irreversible action, e.g. Bash(git push:*)>"],
+  "ask": ["Edit(harness/checks.sh)", "Edit(harness/contract.md)", "<Tool(specifier) for irreversible action, e.g. Bash(git push:*)>"],
   "network_allow": ["<host the agent may reach>"]
 }
