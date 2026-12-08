@@ -25,6 +25,8 @@
 
 Instead of relying on prompt-only reminders that agents drift from under pressure, `harness-builder` scaffolds deterministic **Stop-hook gates** (`checks.sh` + `gate.py`), **secret-redacted JSONL traces** (`trace.py`), **permission walls** (`walls.json` → `.claude/settings.json`), and a structured **post-failure triage loop** (`IMPROVE.md`).
 
+On top of that it now sets up a **spec-driven** loop: project requirements split into **one spec file per testable behavior** in `specs/` (append-only, each naming its test), **checkpoints** so an interrupted run resumes at the right step, **dev/heldout evals** built from the repo's own examples and demos, and a **Harness²-lite self-improvement step** (propose, probe, accept) that changes the harness only when the measured score rises with no regressions.
+
 ---
 
 ## 🎬 Demo
@@ -127,7 +129,8 @@ See [`SKILL.md`](SKILL.md) for the full 9-step build workflow and [`references/r
 harness-builder/
 ├── SKILL.md                       # Step-by-step skill workflow (Intake -> Triage -> Build -> Dry Run)
 ├── references/
-│   └── runners.md                 # Claude Code, Agent SDK, and Managed Agents wiring & rules
+│   ├── runners.md                 # Claude Code, Agent SDK, and Managed Agents wiring & rules
+│   └── loop.md                    # Spec, checkpoint, evals, self-improvement, setup from examples
 ├── assets/                        # Banner, architecture diagram, and demo video/GIF
 ├── templates/
 │   ├── AGENTS.md                  # Concise (<60 lines) agent map & stop rules
@@ -135,6 +138,8 @@ harness-builder/
 │   ├── checks.sh                  # Portable bash + python3 gate runner with secret scrubbing
 │   ├── walls.json                 # Single source of truth for read/write/bash/network permissions
 │   ├── trace-event.schema.json    # JSON Schema (Draft 2020-12) for harness/traces/*.jsonl
+│   ├── specs/                     # Project folder: one SPEC-###-slug.md per testable behavior (append-only)
+│   ├── loop/                      # Stdlib loop: spec.py, checkpoint.py, evals.py, improve.py, proposer_claude.py
 │   ├── PROGRESS.md                # Cross-unit state & dead-end log
 │   ├── IMPROVE.md                 # Post-failure triage & regression-check loop
 │   ├── HARNESS-LOG.md             # Append-only log of harness changes

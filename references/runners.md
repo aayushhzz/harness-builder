@@ -28,10 +28,10 @@ Run id: `session_id` from the hook payload.
 
 ### 1. `.claude/settings.json`
 
-Copy `templates/hooks/settings.json` to `.claude/settings.json`. It wires `PostToolUse` and `PostToolUseFailure` to `harness/hooks/trace.py` and `Stop` to `harness/hooks/gate.py`.
+Copy `templates/hooks/settings.json` to `.claude/settings.json`. It wires `PreToolUse` and `PostToolUseFailure` to `harness/hooks/trace.py` and `Stop` to `harness/hooks/gate.py`.
 
 Confirm before first run (log in `harness/README-unverified.md`):
-- UNVERIFIED: `tool_response` key in the PostToolUse payload. `trace.py` must tolerate its absence.
+- UNVERIFIED: `tool_response` key in the PostToolUseFailure payload. `trace.py` must tolerate its absence.
 - UNVERIFIED: `$CLAUDE_PROJECT_DIR` expansion in `command`. Fallback: path relative to the repo root.
 - UNVERIFIED: `permissions.ask` key.
 - UNVERIFIED: Rule syntax `Tool(specifier)`: `Edit(src/**)`, `Bash(npm test:*)`, `WebFetch(domain:example.com)`.
@@ -66,7 +66,7 @@ Rules:
 ### 2. `harness/hooks/trace.py`
 
 Copy `templates/hooks/trace.py` to `harness/hooks/trace.py`. It:
-- Registers on `PostToolUse` and `PostToolUseFailure`.
+- Registers on `PreToolUse` and `PostToolUseFailure`.
 - Anchors `find_root()` to `os.path.realpath(__file__)`, validates `session_id` (`[A-Za-z0-9_-]{1,128}`), sanitizes `UNIT`, redacts secret keys/values + ANSI codes, locks with `fcntl.flock`, and exits 0 always.
 
 ### 3. `harness/hooks/gate.py` (Stop hook)
@@ -117,7 +117,7 @@ Rules:
 - Set `cwd` to an isolated worktree or sandbox (`UNVERIFIED: SDK option name cwd`), and set static `allowed_tools` / `disallowed_tools` (`UNVERIFIED: option names`).
 
 ### Trace and stop
-- Trace: `PostToolUse` and `PostToolUseFailure` hooks append one redacted line per tool call, as shown above.
+- Trace: `PostToolUse` and `PostToolUseFailure` hooks append one redacted line per tool call, as shown above. This runner registers no `PreToolUse` hook, so an attempt blocked before it runs is not traced here. Under this runner the walls audit only sees calls that ran.
 - Stop:
   1. After the stream ends, run `harness/checks.sh` in the driver with `RUN_ID`, `UNIT`, and `TRACE_FILE` set.
   2. On fail below the retry cap, start a new `query` with the failure tail as the prompt.

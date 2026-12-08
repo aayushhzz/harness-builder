@@ -5,7 +5,7 @@
     "ask": []
   },
   "hooks": {
-    "PostToolUse": [
+    "PreToolUse": [
       {
         "matcher": ".*",
         "hooks": [
