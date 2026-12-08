@@ -9,7 +9,9 @@ TYPECHECK_CMD=""
 LINT_CMD=""
 BUILD_CMD=""
 
-RUN_ID="${RUN_ID:-local}"
+RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
+mkdir -p harness/traces
+TRACE_FILE="${TRACE_FILE:-harness/traces/${RUN_ID}.jsonl}"
 UNIT="${UNIT:-unit}"
 FAILED=0
 
@@ -83,6 +85,10 @@ gate test "$TEST_CMD"
 gate typecheck "$TYPECHECK_CMD"
 gate lint "$LINT_CMD"
 gate build "$BUILD_CMD"
+# Spec gate: recorded spec files in specs/ must be append-only (only once the loop is installed).
+if [ -f harness/loop/spec.py ]; then gate spec "python3 harness/loop/spec.py --root . verify"; fi
+# Wall audit: every file changed since the install snapshot must be allowed by walls.json.
+if [ -f harness/loop/walls.py ]; then gate walls "python3 harness/loop/walls.py --root . check"; fi
 
 if [ "$FAILED" -ne 0 ]; then exit 1; fi
 echo "GATE PASS"

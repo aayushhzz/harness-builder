@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Claude Code PostToolUse / PostToolUseFailure hook: appends redacted tool_call events."""
+"""Claude Code PreToolUse / PostToolUseFailure hook: appends redacted tool_call events.
+
+PreToolUse logs each attempt before permission checks, so attempts the runtime blocks are still recorded.
+"""
 import fcntl
 import json
 import os
@@ -57,7 +60,8 @@ def main():
         "unit": unit,
         "event": "tool_call",
         "tool": d.get("tool_name") or "",
-        "status": "error" if is_error else "ok",
+        # PreToolUse fires before permission checks, so blocked attempts are recorded too.
+        "status": "error" if is_error else ("attempt" if d.get("hook_event_name") == "PreToolUse" else "ok"),
         "detail": json.dumps(inp)[:500],
     }
     with open(os.path.join(root, "harness", "traces", f"{run_id}.jsonl"), "a") as f:
